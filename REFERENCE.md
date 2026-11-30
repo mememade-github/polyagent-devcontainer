@@ -219,14 +219,18 @@ After configuration changes, A uses **Dev Containers: Rebuild Container**.
 For B, run these commands from the repository root:
 
 ```bash
-# Reapply configuration
-docker compose --env-file .devcontainer/.env -f .devcontainer/docker-compose.yml up -d --build --force-recreate
+# Reapply configuration (rebuild the image and recreate the container)
+docker compose --env-file .devcontainer/.env -f .devcontainer/docker-compose.yml up -d --build --force-recreate --remove-orphans
 # Check status and logs
 docker compose --env-file .devcontainer/.env -f .devcontainer/docker-compose.yml ps
 docker compose --env-file .devcontainer/.env -f .devcontainer/docker-compose.yml logs
 # Stop
 docker compose --env-file .devcontainer/.env -f .devcontainer/docker-compose.yml down
 ```
+
+`--remove-orphans` removes containers of the same Compose project
+(`COMPOSE_PROJECT_NAME`) whose service is no longer in the file, such as one
+left by a renamed service; containers of other projects are not touched.
 
 The connection step is in [Quick start, path B](README.md#quick-start).
 

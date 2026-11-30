@@ -26,7 +26,8 @@ socket.
 
 4. **Rebuild and recreate.** Rebuild the image and recreate the container (A:
    **Dev Containers: Rebuild Container**; B: the `up -d --build
-   --force-recreate` command in REFERENCE §DevContainer lifecycle). A restart
+   --force-recreate --remove-orphans` command in REFERENCE §DevContainer
+   lifecycle). A restart
    is not enough, because the mount changes. Containers of other projects that
    still run an older step 1 keep changing the shared socket's group; this
    container works whatever group they leave.
