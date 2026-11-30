@@ -16,7 +16,8 @@ services:
 
     volumes:
       - ${HOST_WORKSPACE_PATH:-..}:/workspaces:cached
-      - /var/run/docker.sock:/var/run/docker.sock
+      # Host socket; step 1 of setup-env.sh serves /var/run/docker.sock from it.
+      - /var/run/docker.sock:/var/run/docker-host.sock
       # Persistence — single source for BOTH entry paths.
       # devcontainer.json does not re-declare these, so plain `docker compose up`
       # and VS Code "Reopen in Container" share the same COMPOSE_PROJECT_NAME-scoped

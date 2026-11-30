@@ -6,9 +6,9 @@
 ## Privilege boundary
 
 This template is **not** a security sandbox. The container mounts the
-host's `/var/run/docker.sock` and the in-container user is in the
-`docker` group, which Docker's official documentation describes as
-equivalent to host root: anyone inside the container can launch
+host's `/var/run/docker.sock` and gives the in-container user access to
+it (through the `docker` group or a proxy owned by that user), which
+Docker's official documentation describes as equivalent to host root: anyone inside the container can launch
 privileged containers, mount the host filesystem, and execute as root
 on the host. This is required so that commands like
 `docker compose build` and `devcontainer up` from inside the container
@@ -49,27 +49,36 @@ The second column is the value in effect with an unedited copy of
 
 ## Docker from inside the container
 
-The container uses the host's Docker daemon through the mounted
-`/var/run/docker.sock`; this is not Docker-in-Docker (see
-[Privilege boundary](#privilege-boundary)). It needs the mounted socket, the
-in-container user in the `docker` group, and, for `devcontainer` commands, the
-`devcontainer` CLI.
+The container uses the host's Docker daemon through the host socket, which
+`docker-compose.yml` mounts at `/var/run/docker-host.sock`; clients in the
+container use `/var/run/docker.sock`. This is not Docker-in-Docker (see
+[Privilege boundary](#privilege-boundary)). It needs the mounted socket, `socat`
+from the image, and, for `devcontainer` commands, the `devcontainer` CLI.
 
-Startup step 1 lets the `docker` group use the socket. When the socket's group
-number is not 0 and differs from the container's `docker` group, the step
-changes the `docker` group's number to the socket's and leaves the socket alone.
-If another group in the container already has that number, the step adds the
-container user to that group instead, so the user also gets that group's other
-permissions; a shell that was already running keeps its old groups, so open a
-new terminal.
-When the socket's group is 0, as some daemons hand it over, the step changes the
-socket's group to `docker` instead. The socket is shared, so every container
-that mounts it sees that new group. Where the mounted socket is the host's own
-file, as with a daemon on a Linux host, the host sees it too, and any host group
-with that number gains access to the daemon. A socket recreated after the start
-keeps its own group until the next start. When the step cannot read or change
-the group, it prints a WARN and startup continues; Docker commands run as the
-container user can then fail with permission denied.
+Startup step 1 follows the devcontainers `docker-outside-of-docker` feature and
+never changes the mounted socket, which every container on the daemon shares:
+
+- When the socket's group number equals the container's `docker` group, or is
+  not 0 and no group in the container has it (the step then gives that number to
+  `docker`), `/var/run/docker.sock` becomes a link to the mounted socket. A
+  changed `docker` number reaches only processes whose groups are set after the
+  step, so open a new terminal; a terminal of a VS Code server that was already
+  running may need a window reload.
+- Otherwise (group 0, as Docker Desktop hands it over, or a number another group
+  in the container holds), the step starts a `socat` proxy at
+  `/var/run/docker.sock`, owned by the container user with mode 660, and checks
+  that the daemon answers through it. The proxy log is
+  `/tmp/polyagent-docker-proxy.log`. If the proxy exits later, Docker access is
+  lost without a warning until the container restarts; restarting the container
+  starts it again.
+
+The step runs under a lock, so the entrypoint run and path A's
+`postCreateCommand` run do not start two proxies. Each failure (no mounted
+socket, an unreadable group, a failed `groupmod` or link, a proxy that does not
+start or does not reach the daemon) prints a WARN and startup continues. The
+session-start hooks check only that `/var/run/docker.sock` exists. A wrong mount
+or a missing `socat` is not fixed by a restart: correct it, rebuild the image,
+and recreate the container.
 
 | Works through the socket | Not possible in the container |
 |--------------------------|-------------------------------|
@@ -145,8 +154,9 @@ startup setup, and a non-interactive bash or a zsh started directly by
 ```
 Dockerfile ENTRYPOINT → entrypoint.sh (every container start)
   └── setup-env.sh (path A's postCreateCommand runs it once more when the
-        container is created; the two runs can overlap in time, and only the
-        Codex update in step 4 is serialized, by the launcher's flock)
+        container is created; the two runs can overlap in time; the Docker
+        socket setup in step 1 and the Codex update in step 4 are each
+        serialized by a flock)
         [1/6] Permissions   — Docker socket access, git core.filemode,
                               git safe.directory '*' (for mounts whose owner
                               differs from the container user; it turns off

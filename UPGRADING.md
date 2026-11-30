@@ -1,5 +1,36 @@
 # Upgrading a consuming project
 
+## v4.0.3-rebuild
+
+Changes since `v4.0.2-rebuild`. Make steps 1 to 3 in one commit: the new step 1
+expects the new mount and `socat`, and the old mount leaves it without a source
+socket.
+
+1. **Mount.** In `.devcontainer/docker-compose.yml`, mount the host socket at
+   `/var/run/docker-host.sock`: `- /var/run/docker.sock:/var/run/docker-host.sock`.
+   Change any file of your own that treats `/var/run/docker.sock` inside the
+   container as the mount point; clients keep using `/var/run/docker.sock`.
+
+2. **Image.** Add `socat` to the Dockerfile's package list.
+
+3. **Startup step 1.** Take the Docker socket part of step 1 of
+   `.devcontainer/setup-env.sh`, from the comment "The host socket is mounted
+   at" to the `fi` of its `flock` block. It follows the devcontainers
+   `docker-outside-of-docker` feature: a link when the `docker` group has or can
+   take the socket's number, otherwise a `socat` proxy owned by the container
+   user. It no longer changes the shared socket's group (the group 0 `chgrp` of
+   `v4.0.1-rebuild`) and no longer adds the user to another group (the
+   `usermod` of `v4.0.2-rebuild`). Take the comment in `entrypoint.sh` about
+   the overlapping runs too. REFERENCE §Docker from inside the container
+   describes the result.
+
+4. **Rebuild and recreate.** Rebuild the image and recreate the container (A:
+   **Dev Containers: Rebuild Container**; B: the `up -d --build
+   --force-recreate` command in REFERENCE §DevContainer lifecycle). A restart
+   is not enough, because the mount changes. Containers of other projects that
+   still run an older step 1 keep changing the shared socket's group; this
+   container works whatever group they leave.
+
 ## v4.0.2-rebuild
 
 Changes since `v4.0.1-rebuild`.
