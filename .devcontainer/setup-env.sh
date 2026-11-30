@@ -37,8 +37,8 @@ if [ -S /var/run/docker.sock ]; then
     elif [ "$SOCK_GID" = "0" ]; then
         # Compatibility measure for a daemon that hands over its socket with
         # group 0 (root), which the container user is not in. Applies only
-        # when the socket's group is 0; another group is matched by groupmod
-        # below and the socket is left alone. Limits: the socket is shared, so
+        # when the socket's group is 0; another group is handled below and
+        # the socket is left alone. Limits: the socket is shared, so
         # this changes its group for every container that mounts it and, where
         # it is the host's own socket file, for the host, where this group
         # number may belong to another group or to none; it is set only when
@@ -49,7 +49,20 @@ if [ -S /var/run/docker.sock ]; then
             echo "      WARN: could not set the group of docker.sock to docker; docker access via the socket may be unavailable" >&2
         fi
     elif [ "$SOCK_GID" != "$DOCKER_GROUP_GID" ]; then
-        if ! sudo groupmod -g "$SOCK_GID" docker 2>/dev/null; then
+        SOCK_GROUP=$(getent group "$SOCK_GID" 2>/dev/null | cut -d: -f1 || true)
+        if [ -n "$SOCK_GROUP" ]; then
+            # Compatibility measure for a socket whose group number another
+            # group in this container already holds, as when another
+            # container that shares the socket gave it its own docker group
+            # number; groupmod cannot give that number to docker. Applies
+            # only then, and the socket is left alone. Limits: the user also
+            # gets that group's other file permissions; the membership
+            # reaches only sessions whose groups are set after this script
+            # (a new login or docker exec), not children of an older one.
+            if ! sudo usermod -aG "$SOCK_GROUP" "$(id -un)" 2>/dev/null; then
+                echo "      WARN: could not add $(id -un) to group $SOCK_GROUP of docker.sock; docker access via the socket may be unavailable" >&2
+            fi
+        elif ! sudo groupmod -g "$SOCK_GID" docker 2>/dev/null; then
             echo "      WARN: could not align docker group with docker.sock GID; docker access via the socket may be unavailable" >&2
         fi
     fi

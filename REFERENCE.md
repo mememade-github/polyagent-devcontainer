@@ -58,6 +58,10 @@ in-container user in the `docker` group, and, for `devcontainer` commands, the
 Startup step 1 lets the `docker` group use the socket. When the socket's group
 number is not 0 and differs from the container's `docker` group, the step
 changes the `docker` group's number to the socket's and leaves the socket alone.
+If another group in the container already has that number, the step adds the
+container user to that group instead, so the user also gets that group's other
+permissions; a shell that was already running keeps its old groups, so open a
+new terminal.
 When the socket's group is 0, as some daemons hand it over, the step changes the
 socket's group to `docker` instead. The socket is shared, so every container
 that mounts it sees that new group. Where the mounted socket is the host's own

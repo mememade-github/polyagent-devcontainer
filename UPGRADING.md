@@ -1,5 +1,21 @@
 # Upgrading a consuming project
 
+## v4.0.2-rebuild
+
+Changes since `v4.0.1-rebuild`.
+
+1. **Docker socket.** Take step 1 of `.devcontainer/setup-env.sh`. When the
+   socket's group number is not 0, differs from the container's `docker`
+   group, and another group in the container already has that number, the
+   step now adds the container user to that group; before, `groupmod` failed
+   with a WARN and the user could not use the socket. This happens when another
+   container that shares the socket has already given it its own `docker`
+   group number. The other cases behave as in `v4.0.1-rebuild`
+   (REFERENCE §Docker from inside the container).
+
+2. **Rebuild** the image and recreate the container, as in step 10 of
+   `v4.0.1-rebuild`, because the image copies `setup-env.sh`.
+
 ## v4.0.1-rebuild
 
 Changes since `v3.3.3-rebuild`, as steps for a project built on this
