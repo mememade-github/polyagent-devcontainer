@@ -317,28 +317,34 @@ The template intentionally pulls latest releases at build/run time:
   when `claude update` exits 0 and the version is unchanged; a failed update
   prints a WARN, the version still in use, and the tail of its output, and
   startup continues.
-- **Codex update**: every container start reconciles the launcher symlinks and
-  delegates refresh to `/usr/local/bin/codex-launcher --update-only`, which
-  updates the real binary with `npm install -g --prefix ~/.npm-global
-  @openai/codex@latest`, unless `SKIP_CODEX_UPDATE=1` is set. Its exit status
-  tells startup what happened: 0 when Codex was reinstalled or already matched
-  the latest version (or, with `SKIP_CODEX_UPDATE=1`, when the install was
-  neither checked nor changed), 3 when the latest version could not be checked (npm
-  missing, or the registry unreachable while `~/.npm-global/bin/codex` is
-  executable) and the install was left as it was, 4 when
-  the reinstall failed and a working previous install was restored, and 5 when
-  the reinstall failed and no working `codex` is installed. Startup prints "already
-  latest" only for 0 with an unchanged version; 3, 4, 5, and any other status
-  print a WARN, and 4, 5, and other statuses add the tail of the npm output.
-  Startup continues in every case. A failed reinstall moves the previous
-  package aside first and restores it, and with the registry unreachable an
-  existing executable is never removed; with the registry unreachable and no
-  executable, the reinstall is still tried. The same launcher
-  performs the preflight before every new `codex` process; there a failed
-  reinstall prints one line on stderr, nothing is added to stdout, and a
-  skipped or unchecked update is silent. Codex's built-in
-  `codex update` is **not** used: it targets the root-owned default npm prefix
-  (`/usr/lib/node_modules`) and fails as the unprivileged `vscode` user.
+- **Codex update**: every container start reconciles the launcher symlinks,
+  then (`setup-env.sh` step 4) skips refresh with a WARN if neither
+  `~/.npm-global/bin/codex` nor `npm` is present, or prints `Skipped
+  (SKIP_CODEX_UPDATE=1)` when `SKIP_CODEX_UPDATE=1` is set (without calling the
+  launcher in either case). Otherwise startup delegates to
+  `/usr/local/bin/codex-launcher --update-only`, which updates
+  `~/.npm-global/bin/codex` via `npm install -g --prefix ~/.npm-global
+  @openai/codex@latest`. Whenever the launcher itself runs (`--update-only` or
+  each new launcher-mediated `codex` process — under `flock` when available),
+  it first recovers any `.codex-pkg-bak` left by an interrupted reinstall
+  (restoring it if the installed package is missing or unhealthy, or deleting
+  the stale backup if already healthy), even when `SKIP_CODEX_UPDATE=1` or
+  offline. Before reinstalling, it moves the previous package aside and
+  restores it on failure; when the registry is unreachable, an existing
+  executable is never removed (with no executable, reinstall is still tried).
+  Codex's built-in `codex update` is **not** used because it targets root-owned
+  `/usr/lib/node_modules`.
+
+  | `--update-only` exit | Meaning | Startup (`setup-env.sh` step 4) | Interactive `codex` preflight |
+  |----------------------|---------|---------------------------------|-------------------------------|
+  | `0` | Reinstalled, already latest, or direct `--update-only` with `SKIP_CODEX_UPDATE=1` | Prints `already latest` when unchanged, or `<before> → <after>` when changed | Silent |
+  | `3` | Latest version unchecked (`npm` missing, or registry unreachable with executable binary) | Prints `WARN` | Silent |
+  | `4` | Reinstall failed; working previous install restored | Prints `WARN` + npm output tail | One line on stderr |
+  | `5` / other | Reinstall failed with no working binary, or unexpected error (e.g., backup recovery I/O failure) | Prints `WARN` + npm output tail | One line on stderr |
+
+  Startup continues in every case. Interactive preflight never writes to
+  stdout; the diagnostics above cover the preflight phase only (a missing
+  executable at launch separately prints an error on stderr and exits `127`).
 - **Antigravity updates**: `agy update` runs on every container start
   (`setup-env.sh` step 6), unless `SKIP_AGY_UPDATE=1` is set. A failed update
   prints a WARN and the tail of its output, keeps the installed binary, and
