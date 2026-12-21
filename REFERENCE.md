@@ -405,8 +405,11 @@ SessionStart and PreToolUse (`run_command`), calling
 `.agents/hooks/claude-hooks-adapter.sh` from `.agents/`. The unmodified Claude
 hooks receive `CLAUDE_PROJECT_DIR` set to the git root of the command's `Cwd`,
 or to `Cwd` itself when it is not inside a repository. When `Cwd` is given but
-is not a directory, the gate finds no repository, so a push is reported as not
-checked; the credential check on the command text still runs:
+is not a directory, the gate runs from `/` so a push without `-C` (or with
+`git -C .` or `git -C $PWD`) finds no repository and is reported as not
+checked, while an absolute `git -C <path>` still checks that target repository
+(a relative `-C` resolves from `/`, and the credential check on the command
+text still runs):
 
 | agy event | Claude hook | agy answer |
 |-----------|-------------|------------|
@@ -432,9 +435,11 @@ config visible from the target repository. A push or credential hidden in a
 variable, `eval`, an alias, or a script file is not seen. Each push, the text
 between `;`, `|`, `&`, `(`, `)` and newlines that contains `git … push`, is
 checked against a repository the gate infers from the text: that push's
-`git -C <path>` (a path without spaces, quotes removed), else
+`git -C <path>` (a path without spaces, quotes removed; expands `$PWD`,
+`${PWD}`, `$(pwd)`, and `$CLAUDE_PROJECT_DIR` / `${CLAUDE_PROJECT_DIR}`, or
+Codex `$CODEX_PROJECT_DIR` / `${CODEX_PROJECT_DIR}`), else
 `CLAUDE_PROJECT_DIR` (Codex: `CODEX_PROJECT_DIR`), else the current directory;
-a preceding `cd` or a variable is not followed. When no repository is found
+a preceding `cd` or other variables are not followed. When no repository is found
 for a push, the gate reports `no git repository found at <path>` as not
 checked. The gate does not block force pushes; approval for them is
 the agent's duty in `AGENTS.md` and each vendor's permission settings.
