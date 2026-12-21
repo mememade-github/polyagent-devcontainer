@@ -113,7 +113,7 @@ codex_recover_backup() {
 
 codex_update_locked() {
     if command -v flock >/dev/null 2>&1; then
-        ( flock 9; codex_recover_backup && codex_update_if_needed ) 9>"$CODEX_LOCK"
+        ( flock 9 || exit 1; codex_recover_backup && codex_update_if_needed ) 9>"$CODEX_LOCK"
     else
         codex_recover_backup && codex_update_if_needed
     fi
