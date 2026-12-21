@@ -20,9 +20,9 @@ the mirror, and rebuilding when `.devcontainer/` changed.
    `.claude/skills/{status,verify,typesafe-ai}/`, `scripts/sync-agents-mirror.sh`,
    `scripts/meta/{completion-checker.sh,run-isolated-role.sh}`, `scripts/git/git-status.sh`,
    `.devcontainer/{setup-env.sh,codex-launcher.sh,entrypoint.sh,verify-template.sh,.env.example}`,
-   and (if unmodified) `REFERENCE.md`, `UPGRADING.md`.
+   `UPGRADING.md`.
 4. **Shared (merge against `<to-ref>` diff)**: `AGENTS.md`, `CLAUDE.md`,
-   `.claude/settings.json`, `.codex/hooks.json`, `.codex/config.toml`,
+   `REFERENCE.md`, `.claude/settings.json`, `.codex/hooks.json`, `.codex/config.toml`,
    `.agents/hooks.json`, `.agents/rules.json`,
    `.devcontainer/{Dockerfile,docker-compose.yml,devcontainer.json}`,
    `.gitignore`, `.gitattributes`, `.vscode/{settings.json,launch.json}`.
@@ -30,11 +30,11 @@ the mirror, and rebuilding when `.devcontainer/` changed.
 ## Step 1 — Inspect upstream changes & removed paths
 
 1. Obtain `<to-ref>` (upstream remote/tag or clean clone).
-2. If `<from-ref>` is known, list deltas (`git diff --name-status <from-ref>..<to-ref>`)
-   and deletions (`git diff --diff-filter=D --name-only <from-ref>..<to-ref>`).
-   Otherwise compare against `<to-ref>` directly and identify files under
-   `.claude/{hooks,rules,skills}/`, `.codex/{hooks,state}/`, `.agents/`, and
-   `scripts/meta/` that no longer exist in `<to-ref>`.
+2. If `<from-ref>` is known, list deltas (`git diff --name-status <from-ref>..<to-ref>`),
+   deletions including rename sources (`git diff --no-renames --diff-filter=D --name-only <from-ref>..<to-ref>`),
+   and removed ignore rules (`git diff <from-ref>..<to-ref> -- .gitignore`).
+   Otherwise compare the whole template tree against `<to-ref>` directly to find
+   removed template files and template `.gitignore` entries absent from `<to-ref>`.
 3. Grep project-owned files, scripts, and settings for any removed template
    path so callers and hook registrations are updated together.
 
@@ -45,13 +45,22 @@ socket mount + `socat` + `setup-env.sh`).
 
 1. Keep **project-owned** files intact.
 2. Delete removed template files (outside `.agents/{rules,skills}/`), any
-   obsolete untracked local state/marker files, and any now-empty directories
-   *before* removing their `.gitignore` entries in the next step.
+   now-empty directories, and obsolete template-created untracked state/marker
+   files matched by removed `.gitignore` lines from Step 1 *before* removing
+   those ignore entries in the next step. Verify ownership and obsolescence
+   first — preserve project-specific ignore rules and project files (e.g.,
+   `.env.local` or local CI files), and back up `.devcontainer/.env` and any
+   removed local state if you may need to roll back.
 3. Replace **template-owned** files from `<to-ref>` (preserving intentional
-   local customizations) and merge **shared** files against `<to-ref>`: keep
-   project services/ports/env, permissions, team language, and custom
-   `.agents/rules.json` folders; adopt template lifecycle, hook, mount, and
-   ignore/line-ending changes.
+   local customizations) and merge **shared** files against `<to-ref>`:
+   - Keep project services/ports/env, permissions, team language, custom
+     `.agents/rules.json` folders, and project-specific `REFERENCE.md` notes;
+     adopt template lifecycle, hook, mount, and ignore/line-ending changes.
+   - Match each shared file's role in `<to-ref>` (for example, `CLAUDE.md` holds
+     `@AGENTS.md`, `@PROJECT.md`, and Claude-only rules while shared duties belong
+     in `AGENTS.md`) and move custom entries into the file that now owns that role.
+   - Add any new keys introduced in `.devcontainer/.env.example` to
+     `.devcontainer/.env` without overwriting existing values.
 4. Run `bash scripts/sync-agents-mirror.sh` (regenerates `.agents/rules/` and
    `.agents/skills/` and prunes deleted entries without touching native `.agents/` files).
 5. Check project-owned callers and custom rules against current contracts:
@@ -77,8 +86,8 @@ warning reports a missing container tool such as `agy`):
   `antigravity-secrets`, `command-history`) persist across rebuilds with their
   existing ownership; new volumes are created on recreate.
 
-Start fresh Claude, Codex, and Antigravity sessions; on Codex, review and
-re-trust modified hooks in `/hooks`.
+Start fresh Claude, Codex, and Antigravity sessions; on Codex, ensure the
+project is trusted and review/trust any new or changed project hooks in `/hooks`.
 
 ## Step 4 — Verify
 
@@ -88,6 +97,9 @@ and healthcheck after a rebuild).
 
 ## Rollback
 
-Revert the adoption commit, run `bash scripts/sync-agents-mirror.sh`, and
-rebuild/recreate if Step 3 rebuilt the container. Per-release history lives in
-`git log` and GitHub Releases.
+Revert the adoption commit, run `bash scripts/sync-agents-mirror.sh` if that
+script exists in the reverted tree, and rebuild/recreate if Step 3 rebuilt the
+container. `git revert` does not undo edits to gitignored files such as
+`.devcontainer/.env` or restore deleted untracked files; restore those from
+your pre-upgrade backup if needed. Per-release history lives in `git log` and
+GitHub Releases.
