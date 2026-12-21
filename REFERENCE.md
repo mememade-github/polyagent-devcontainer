@@ -492,9 +492,9 @@ Two tiers, split by cost:
 `completion-checker.sh` needs no Docker, network, or canonical checkout path,
 and it checks the checkout that contains the script (a worktree's copy checks
 that worktree). It exits 1 when any check failed or could not read its input.
-The Codex TOML parse needs python3 with `tomllib` (Python 3.11 or later). This
-template's image uses Ubuntu 22.04's python3 3.10, so in the container that
-check is `NOT CHECKED` and the run can still exit 0.
+The Codex TOML parse uses python3's `tomllib` (Python 3.11 or later) or
+`tomli` when installed; when neither is available, that check is reported as
+`NOT CHECKED` and the run can still exit 0.
 
 `verify-template.sh` exits 0 when every required check ran and passed, 1 when
 a check failed, and 2 when nothing failed but a required check (the fast
