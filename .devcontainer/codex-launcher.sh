@@ -86,11 +86,22 @@ codex_update_if_needed() {
     codex_healthy
 }
 
+codex_recover_backup() {
+    pkg="$CODEX_NPM_PREFIX/lib/node_modules/@openai/codex"
+    bak="$CODEX_NPM_PREFIX/.codex-pkg-bak"
+    [ -e "$bak" ] || return 0
+    if ! codex_healthy; then
+        rm -rf "$pkg" && mkdir -p "$(dirname "$pkg")" && mv "$bak" "$pkg"
+    else
+        rm -rf "$bak"
+    fi
+}
+
 codex_update_locked() {
     if command -v flock >/dev/null 2>&1; then
-        ( flock 9; codex_update_if_needed ) 9>"$CODEX_LOCK"
+        ( flock 9; codex_recover_backup && codex_update_if_needed ) 9>"$CODEX_LOCK"
     else
-        codex_update_if_needed
+        codex_recover_backup && codex_update_if_needed
     fi
 }
 
