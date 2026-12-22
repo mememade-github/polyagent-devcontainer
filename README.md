@@ -2,9 +2,9 @@
 
 DevContainer template for running multiple AI coding agents (Claude Code · Codex CLI · Antigravity CLI) in parity on the same project. The container is workspace-scoped, not a security sandbox — see [REFERENCE.md § Privilege boundary](REFERENCE.md#privilege-boundary) for the docker.sock / docker-group implications.
 
-Shared duties live in one hand-maintained `AGENTS.md` that all three agents read. `.claude/` is the source of the rules, skills, and roles from which `scripts/sync-agents-mirror.sh` generates `.agents/rules` and `.agents/skills`. `.codex/` and a small native layer in `.agents/` (a hook adapter that runs the Claude hooks, and a rule-folder registration) are hand-maintained per vendor. Adding a new vendor reuses `AGENTS.md` and the generated copies instead of rewriting governance.
+Shared duties live in one hand-maintained `AGENTS.md` that all three agents read; [PROJECT.md](PROJECT.md#polyagent-parity-model) shows what is hand-maintained per vendor and what `scripts/sync-agents-mirror.sh` generates.
 
-Behavioral foundation: four rules adapted from [andrej-karpathy-skills](https://github.com/forrestchang/andrej-karpathy-skills) (Think Before Coding · Simplicity First · Surgical Changes · Goal-Driven Execution), kept in `AGENTS.md` with the other shared duties. Claude reads `AGENTS.md` through `@AGENTS.md` in `CLAUDE.md`; Codex and Antigravity read `AGENTS.md` directly. Project rules in `.claude/rules/project/` load automatically for Claude, through `.agents/rules.json` for Antigravity, and for Codex because `AGENTS.md` tells it to read them at session start.
+Behavioral foundation: the five axes of [UFE (Universal-First Engineering)](https://github.com/Miyamoto-Renya/UFE) (Ground Before Designing · Universal Structure and Domain Closure · Hardest-First Descent · Invariant-Preserving State and Failure Symmetry · Lean Falsification and Mandatory Double-Check), restated in this template's words as behavioral rules 1–5 in `AGENTS.md` with the other shared duties. Claude reads `AGENTS.md` through `@AGENTS.md` in `CLAUDE.md`; Codex and Antigravity read `AGENTS.md` directly. `AGENTS.md` §Context states how each agent loads `PROJECT.md` and the project rules.
 
 ## Requirements
 
@@ -65,7 +65,7 @@ Codex compatibility and project trust details are covered in [Codex sandbox bypa
 | Component | Contents |
 |-----------|----------|
 | AI agents | Claude Code · Codex CLI · Antigravity CLI (`agy`) |
-| Governance roles | evaluator, wip-manager (Claude agents; Codex skill/subprocess mirrors; Antigravity built-in `self` subagents) |
+| Governance roles | evaluator, wip-manager (Claude agents, mirrored as skills for Codex and Antigravity; see [Governance roles](REFERENCE.md#governance-roles)) |
 | Hooks | session-start, pre-push-gate (Antigravity runs the Claude hooks through `.agents/hooks/claude-hooks-adapter.sh`) |
 | Skills | /status, /verify, typesafe-ai |
 | Tools | ripgrep, fd, fzf, jq, tmux, gh, docker CLI, uv, and the others in [Pre-installed tools](REFERENCE.md#pre-installed-tools) |
@@ -86,7 +86,7 @@ bash .devcontainer/verify-template.sh, and report what ran, what failed,
 and what did not run.
 ```
 
-During initialization, leave `.claude/settings.json`, `.codex/hooks.json`, `.agents/hooks.json`, `.agents/hooks/`, `.devcontainer/Dockerfile`, and agent frontmatter unchanged because they define hook, build, and role contracts. Start every rule file in `.claude/rules/project/` with the three frontmatter lines `---`, `trigger: always_on`, `---`, or Antigravity silently skips that file; customize the six update targets named before “Then run” in the prompt above, while `scripts/sync-agents-mirror.sh` and `.devcontainer/verify-template.sh` are commands rather than update targets. `verify-template.sh` checks the hook scripts and the fast checks only, not the content you write during initialization.
+During initialization, leave `.claude/settings.json`, `.codex/hooks.json`, `.agents/hooks.json`, `.agents/hooks/`, `.devcontainer/Dockerfile`, and agent frontmatter unchanged because they define hook, build, and role contracts. This holds for initialization only: [Project setup file](REFERENCE.md#project-setup-file) describes the Dockerfile line a project adds for its own startup steps, and [UPGRADING.md](UPGRADING.md) how customized files are merged on upgrade. Start every rule file in `.claude/rules/project/` with the three frontmatter lines `---`, `trigger: always_on`, `---`, or Antigravity silently skips that file; a rule in a subfolder also needs that folder registered in `.agents/rules.json` ([Registering deeper rule folders](REFERENCE.md#registering-deeper-rule-folders)). Customize the six update targets named before “Then run” in the prompt above, while `scripts/sync-agents-mirror.sh` and `.devcontainer/verify-template.sh` are commands rather than update targets. `verify-template.sh` does not judge whether the content you write during initialization is correct or complete; [Verification](REFERENCE.md#verification) lists what it covers.
 
 ## Vendor parity sync
 
@@ -103,8 +103,6 @@ reports drift). See [Polyagent parity](REFERENCE.md#polyagent-parity).
 For a failed build, re-authentication, an ignored Antigravity rule, `.agents/`
 drift, and other symptoms, see [REFERENCE troubleshooting](REFERENCE.md#troubleshooting).
 
-## License & history
+## License
 
 Licensed under the MIT License. See [LICENSE](LICENSE).
-
-Formerly `claude-devcontainer`; Git history is preserved.

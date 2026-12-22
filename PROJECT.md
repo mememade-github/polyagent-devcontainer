@@ -6,7 +6,7 @@
 
 ## Overview
 
-Workspace-scoped environment for running Claude Code, Codex CLI, and Antigravity CLI in parity on the same project. Shared duties live in one hand-maintained `AGENTS.md` that every vendor reads. `.claude/` is the source of the rules, skills, and roles that the sync copies into the generated `.agents/rules` and `.agents/skills`; `.codex/` and the native `.agents/` files are hand-maintained per vendor. A new vendor reuses `AGENTS.md` and the generated copies instead of new governance text.
+Workspace-scoped environment for running Claude Code, Codex CLI, and Antigravity CLI in parity on the same project. Shared duties live in one hand-maintained `AGENTS.md` that every vendor reads; a new vendor reuses `AGENTS.md` and the generated copies instead of new governance text.
 
 ## Tech Stack
 
