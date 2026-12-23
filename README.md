@@ -4,7 +4,7 @@ DevContainer template for running multiple AI coding agents (Claude Code · Code
 
 Shared duties live in one hand-maintained `AGENTS.md` that all three agents read; [PROJECT.md](PROJECT.md#polyagent-parity-model) shows what is hand-maintained per vendor and what `scripts/sync-agents-mirror.sh` generates.
 
-Behavioral foundation: the five axes of [UFE (Universal-First Engineering)](https://github.com/Miyamoto-Renya/UFE) (Ground Before Designing · Universal Structure and Domain Closure · Hardest-First Descent · Invariant-Preserving State and Failure Symmetry · Lean Falsification and Mandatory Double-Check), restated in this template's words as behavioral rules 1–5 in `AGENTS.md` with the other shared duties. Claude reads `AGENTS.md` through `@AGENTS.md` in `CLAUDE.md`; Codex and Antigravity read `AGENTS.md` directly. `AGENTS.md` §Context states how each agent loads `PROJECT.md` and the project rules.
+Behavioral foundation: the five axes of [UFE (Universal-First Engineering)](https://github.com/Miyamoto-Renya/UFE) (Ground Before Designing · Universal Structure and Domain Closure · Hardest-First Descent · Invariant-Preserving State and Failure Symmetry · Lean Falsification and Mandatory Double-Check), restated in this template's words as behavioral rules 1–5 in `AGENTS.md` with the other shared duties, and Clean Code principles and design smells (after Robert C. Martin) in rules 5 and 6 and the Automated workflow. Claude reads `AGENTS.md` through `@AGENTS.md` in `CLAUDE.md`; Codex and Antigravity read `AGENTS.md` directly. `AGENTS.md` §Context states how each agent loads `PROJECT.md` and the project rules.
 
 ## Requirements
 

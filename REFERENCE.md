@@ -466,7 +466,7 @@ the agent's duty in `AGENTS.md` and each vendor's permission settings.
 
 Exit 0 means the gate did not block. It is not an approval and not evidence that
 the command is safe. When a step the result depends on fails (unreadable or
-non-JSON input, no command in it, `jq` or `git` missing, a `sed`, `grep`, or
+non-JSON input, no command in it, `jq` or `git` missing, a `tr`, `sed`, `grep`, or
 `git config` error, or no repository found for a push-shaped command), the gate
 writes `pre-push gate: not checked: <cause>` to stderr and does not block. The Claude gate then exits 1, which Claude Code's hooks documentation
 defines as a non-blocking error for PreToolUse. The Codex gate exits 0,
