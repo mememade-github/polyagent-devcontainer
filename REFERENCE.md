@@ -239,7 +239,7 @@ left by a renamed service; containers of other projects are not touched.
 The connection step is in [Quick start, path B](README.md#quick-start).
 
 Another B instance uses a separate env file, such as `.devcontainer/.env.project-b`,
-with distinct values for the two identifiers described in [Quick start](README.md#quick-start).
+with distinct values for the three identifiers described in [Quick start](README.md#quick-start).
 Every Compose command selects that file with `--env-file`.
 
 See [Persistent volumes](#persistent-volumes) for volume deletion behavior.
@@ -383,12 +383,19 @@ Current Codex supports in-process subagents and project
 `.codex/agents/*.toml`. The template mirrors these Claude role bodies as Codex
 skills for portable discovery. Independent evaluation uses
 `scripts/meta/run-isolated-role.sh evaluate` in a fresh `codex exec --ephemeral`
-process supplied, in the prompt file, with the evaluator role body and the
-inputs that role names, without the modifier's reasoning; the
-helper appends the report destination (its `<output-file>` argument) to the prompt.
-The report destination must be outside the repository or gitignored. The helper
-clears any previous report before execution and fails on process failure or a
-missing or empty report, without validating report content or format.
+process (with `LC_ALL=C` and inherited `GIT_*` variables unset) supplied, in the
+prompt file, with the evaluator role body and the inputs that role names,
+without the modifier's reasoning; Codex writes to a file inside the helper's
+isolated temporary directory, and the helper publishes it atomically to
+`<output-file>`. `<output-file>` must be a non-symlink, non-directory path distinct from the
+prompt file, with no control characters, `.git` component, or symlinked
+ancestor, located either strictly outside every Git repository or under
+`<project-root>/wip/` as an untracked, gitignored file outside any Git
+metadata directory or nested Git repository. The helper validates and prepares the destination before execution,
+re-validates after execution, unlinks any stale regular file with `rm -f` before
+execution, and fails on invalid or unwritable destinations, process failure, or
+a missing, non-regular, or empty report, without validating report content or
+format.
 `.agents/skills/` is Codex's native repo skills root: Codex skill discovery
 consumes the mirror directly, so do not delete it as a mere convention. Mirrored
 `SKILL.md` frontmatter (`tools`, `model`, `maxTurns`, `color`) is Claude-host
@@ -506,9 +513,12 @@ another push blocks:
 - there is no absolute `.cwd` and no `cd` to an absolute path before the push,
   or a followed directory does not exist. A push whose first repository option
   is an absolute path does not depend on either and is still checked;
-- git cannot use a repository or read its config for the push; the cause gives
-  the first line of git's own message with credential patterns masked, or says
-  `diagnostic masked/unavailable`;
+- git cannot use a repository or read its config for the push, or a followed
+  directory cannot be entered; credential patterns are masked in the first line
+  of git's message, in the repository invocation and directory tail, and in the
+  `cannot enter` path, falling back to `diagnostic masked/unavailable`,
+  `invocation masked/unavailable`, or `cannot enter (path masked/unavailable)`
+  when the text is empty or masking fails;
 - the subcommand, an option before it, or the value of a repository option is
   not static, or git's option is not one the gate knows.
 

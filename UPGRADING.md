@@ -19,12 +19,12 @@ the mirror, and rebuilding when `.devcontainer/` changed.
    `.claude/agents/{evaluator.md,wip-manager.md}`,
    `.claude/skills/{status,verify,typesafe-ai}/`, `scripts/sync-agents-mirror.sh`,
    `scripts/meta/{completion-checker.sh,run-isolated-role.sh}`, `scripts/git/git-status.sh`,
-   `.devcontainer/{setup-env.sh,codex-launcher.sh,entrypoint.sh,verify-template.sh,.env.example}`,
+   `.devcontainer/{setup-env.sh,codex-launcher.sh,entrypoint.sh,verify-template.sh}`,
    `UPGRADING.md`.
 4. **Shared (merge against `<to-ref>` diff)**: `AGENTS.md`, `CLAUDE.md`,
    `REFERENCE.md`, `.claude/settings.json`, `.codex/hooks.json`, `.codex/config.toml`,
    `.agents/hooks.json`, `.agents/rules.json`,
-   `.devcontainer/{Dockerfile,docker-compose.yml,devcontainer.json}`,
+   `.devcontainer/{Dockerfile,docker-compose.yml,devcontainer.json,.env.example}`,
    `.gitignore`, `.gitattributes`, `.vscode/{settings.json,launch.json}`.
 
 ## Step 1 — Inspect upstream changes & removed paths

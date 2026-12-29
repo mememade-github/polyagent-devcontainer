@@ -20,9 +20,13 @@ cp .devcontainer/.env.example .devcontainer/.env
 ```
 
 In `.devcontainer/.env`, `COMPOSE_PROJECT_NAME` is the project and volume prefix
-(for example, `my-project`), and `CONTAINER_NAME` is the container name used by
-`docker exec` below (for example, `my-project-dev`). Both identifiers are unique
-per instance; the other settings are listed in [Configuration](REFERENCE.md#configuration-devcontainerenv).
+(for example, `my-project`), `CONTAINER_NAME` is the container name used by
+`docker exec` below (for example, `my-project-dev`), and `IMAGE_NAME` is the
+image repository name (for example, `my-project`). All three identifiers must
+be unique per instance on a shared Docker host; set `COMPOSE_PROJECT_NAME` in
+`.devcontainer/.env` so Compose does not fall back to the folder name
+`devcontainer`. The other settings are listed in
+[Configuration](REFERENCE.md#configuration-devcontainerenv).
 
 **A: VS Code.** Attach does not apply `devcontainer.json`.
 
