@@ -304,7 +304,7 @@ the failure.
 ### Tool versioning policy: rolling, not pinned
 
 The template intentionally pulls latest releases at build/run time:
-- **Claude Code**: `curl https://claude.ai/install.sh | bash` (latest at build).
+- **Claude Code**: official installer downloaded to a temp file and run with Bash (`https://claude.ai/install.sh`, latest at build).
 - **Codex CLI**: `npm install -g --prefix ~/.npm-global @openai/codex`
   into `~/.npm-global` (latest published, unpinned). The image installs a
   PATH-first `codex` launcher (`/usr/local/bin/codex-launcher`) that updates
@@ -341,10 +341,11 @@ The template intentionally pulls latest releases at build/run time:
 
   | `--update-only` exit | Meaning | Startup (`setup-env.sh` step 4) | Interactive `codex` preflight |
   |----------------------|---------|---------------------------------|-------------------------------|
-  | `0` | Reinstalled, already latest, or direct `--update-only` with `SKIP_CODEX_UPDATE=1` | Prints `already latest` when unchanged, or `<before> → <after>` when changed | Silent |
-  | `3` | Latest version unchecked (`npm` missing, or registry unreachable with executable binary) | Prints `WARN` | Silent |
-  | `4` | Reinstall failed, or was aborted before npm ran; an installed codex (normally the previous one) still runs | Prints `WARN` + npm output tail | One line on stderr |
-  | `5` / other | Reinstall failed with no working binary, or unexpected error (e.g., backup recovery I/O failure) | Prints `WARN` + npm output tail | One line on stderr |
+  | `0` | Reinstalled, already latest, or direct `--update-only` with `SKIP_CODEX_UPDATE=1` | Prints `already latest` when unchanged, or `<before> → <after>` when changed (plus any `codex launcher:` warning line) | Silent |
+  | `3` | Latest version unchecked (`npm` missing, or registry unreachable with executable binary) | Prints `WARN` (plus any `codex launcher:` masked diagnostic line) | Silent |
+  | `4` | Reinstall failed, was aborted before npm ran, or backup recovery failed; an installed codex (normally the previous one) still runs | Prints `WARN` + npm/launcher output tail | One line on stderr |
+  | `5` | Reinstall failed, was aborted before npm ran, or backup recovery failed; no working codex is installed | Prints `WARN` + npm/launcher output tail | One line on stderr |
+  | Other non-zero | Unexpected failure (for example, `flock` or lock-file I/O error) | Prints `WARN` + output tail | One line on stderr |
 
   Startup continues in every case. Interactive preflight never writes to
   stdout; the diagnostics above cover the preflight phase only (a missing
